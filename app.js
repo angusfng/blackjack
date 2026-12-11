@@ -96,7 +96,8 @@ function buildTable(type) {
   const table = document.getElementById(`${type}-table`);
   const info = document.getElementById(`${type}-info`);
   const head = document.createElement('tr');
-  head.innerHTML = '<th class="corner">You</th>' + DEALER_COLS.map(c => `<th>${c}</th>`).join('');
+  head.innerHTML = '<th class="corner">You</th>' + DEALER_COLS.map(c => (c === '10'
+    ? '<th class="ten-col">10<span>J Q K</span></th>' : `<th>${c}</th>`)).join('');
   table.appendChild(head);
 
   t.rows.forEach((k, ri) => {

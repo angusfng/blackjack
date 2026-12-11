@@ -501,3 +501,12 @@ td.picked { outline: 3px solid #fff; outline-offset: -3px; }
 
 .h17-box ul { margin: 0.4rem 0; padding-left: 1.1rem; }
 .h17-box li { margin: 0.2rem 0; }
+
+th.ten-col { line-height: 1.1; }
+th.ten-col span {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
