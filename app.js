@@ -451,14 +451,14 @@ function renderProgress() {
 function setMode(m) {
   mode = m;
   storeSet('bj-mode', m);
-  document.querySelectorAll('.chip').forEach(c => {
+  document.querySelectorAll('#drill-view .chip').forEach(c => {
     c.classList.toggle('active', c.dataset.mode === m);
     c.setAttribute('aria-checked', c.dataset.mode === m);
   });
   current = null;
   nextHand();
 }
-document.querySelectorAll('.chip').forEach(c => {
+document.querySelectorAll('#drill-view .chip').forEach(c => {
   c.setAttribute('role', 'radio');
   c.addEventListener('click', () => setMode(c.dataset.mode));
 });

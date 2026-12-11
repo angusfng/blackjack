@@ -231,6 +231,13 @@
       </div>
 
       <div id="play-view" hidden>
+        <div class="focus-label">Deal me</div>
+        <div class="drill-picker" role="radiogroup" aria-label="Which starting hands to deal you">
+          <button class="chip focus-chip" role="radio" data-focus="all">Any hand</button>
+          <button class="chip focus-chip" role="radio" data-focus="soft">Soft</button>
+          <button class="chip focus-chip" role="radio" data-focus="pair">Pairs</button>
+          <button class="chip focus-chip" role="radio" data-focus="both" aria-label="Soft and pairs">Both</button>
+        </div>
         <div class="felt">
           <div class="felt-top">
             <span>Chips <strong id="play-chips"></strong></span>
@@ -273,7 +280,7 @@
           <button id="play-reset" class="link-btn">Reset chips</button>
         </div>
         <p class="blurb">
-          Practice chips only, not real money. 6 decks, same rules as the chart. Bets are 10 chips a hand.
+          Practice chips only, not real money. 6 decks, same rules as the chart. Bets are 10 chips a hand. "Soft" and "Pairs" only choose your first two cards; the dealer and every card after that come from the shoe as normal.
         </p>
       </div>
     </section>

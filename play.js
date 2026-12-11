@@ -35,6 +35,41 @@ function newShoe() {
 const CUT = Math.round(PLAY_DECKS * 52 * 0.25);   // reshuffle with a quarter left
 function draw() { return { ...shoe.pop(), id: ++cardId, fresh: true }; }
 
+// ----- Focus: deal yourself only soft hands and/or pairs -----
+let focus = storeGet('bj-play-focus', 'all');
+const FOCUS_TYPES = { all: [], soft: ['soft'], pair: ['pair'], both: ['soft', 'pair'] };
+if (!FOCUS_TYPES[focus]) focus = 'all';
+
+// Take a random card matching test out of the shoe (null if none left)
+function pull(test) {
+  const idx = [];
+  shoe.forEach((c, i) => { if (test(c)) idx.push(i); });
+  if (!idx.length) return null;
+  const [c] = shoe.splice(randomFrom(idx), 1);
+  return { ...c, id: ++cardId, fresh: true };
+}
+
+// Your two starting cards for the chosen focus, or null to deal normally
+function focusCards() {
+  const types = FOCUS_TYPES[focus];
+  if (!types.length) return null;
+  const type = randomFrom(types);
+  let a, b;
+  if (type === 'soft') {   // Ace + 2..9 (soft 13 to soft 20, never blackjack)
+    a = pull(c => c.rank === 'A');
+    b = pull(c => c.rank !== 'A' && rankValue(c.rank) <= 9);
+  } else {                 // any pair, every rank equally often
+    const key = randomFrom(TABLES.pair.rows);
+    a = pull(c => pairKey(c.rank) === key);
+    b = pull(c => pairKey(c.rank) === key);
+  }
+  if (!a || !b) {   // shoe can't make this hand: put back what we took
+    for (const c of [a, b]) if (c) shoe.splice(Math.floor(Math.random() * shoe.length), 0, { rank: c.rank, suit: c.suit });
+    return null;
+  }
+  return Math.random() < 0.5 ? [a, b] : [b, a];
+}
+
 // ----- Hand math -----
 function handTotal(cards) {
   let total = 0, aces = 0;
@@ -216,8 +251,18 @@ async function dealRound() {
   setMsg('');
   renderPlay();
   // Real dealing order: you, dealer up, you, dealer face down
-  const order = [() => round.hands[0].cards.push(draw()), () => round.dealer.push(draw()),
-    () => round.hands[0].cards.push(draw()), () => round.dealer.push(draw())];
+  let mine = focusCards();
+  if (FOCUS_TYPES[focus].length && !mine) {
+    // e.g. Soft mode has used up the Aces in this shoe
+    newShoe();
+    setMsg('Shuffling a new shoe…');
+    renderPlay();
+    await sleep(900);
+    setMsg('');
+    mine = focusCards();
+  }
+  const yours = () => round.hands[0].cards.push(mine ? mine[round.hands[0].cards.length] : draw());
+  const order = [yours, () => round.dealer.push(draw()), yours, () => round.dealer.push(draw())];
   for (const step of order) {
     await sleep(DEAL_MS);
     step();
@@ -453,6 +498,17 @@ document.getElementById('play-reset').addEventListener('click', () => {
   setMsg('Tap Deal to start.');
   renderPlay();
 });
+
+function setFocus(f) {
+  focus = f;
+  storeSet('bj-play-focus', f);
+  document.querySelectorAll('.focus-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.focus === f);
+    c.setAttribute('aria-checked', c.dataset.focus === f);
+  });
+}
+document.querySelectorAll('.focus-chip').forEach(c => c.addEventListener('click', () => setFocus(c.dataset.focus)));
+setFocus(focus);
 
 // Drills / Play switch inside the Practice tab
 function setPracticeView(v) {
