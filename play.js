@@ -200,10 +200,8 @@ function renderPlay() {
 function renderButtons() {
   const phase = round ? round.phase : 'idle';
   const acts = document.getElementById('play-actions');
-  const ins = document.getElementById('insurance-actions');
   const deal = document.getElementById('deal-btn');
   acts.hidden = phase !== 'player';
-  ins.hidden = phase !== 'insurance';
   deal.hidden = !(phase === 'idle' || phase === 'done');
   if (phase === 'player') {
     const h = round.hands[round.active];
@@ -212,7 +210,6 @@ function renderButtons() {
       b.disabled = busy || (a === 'D' && !canDouble(h)) || (a === 'P' && !canSplit(h));
     });
   }
-  ins.querySelectorAll('button').forEach(b => { b.disabled = busy; });
 }
 
 function setMsg(html) { document.getElementById('table-msg').innerHTML = `<span>${html}</span>`; }
@@ -246,7 +243,7 @@ async function dealRound() {
   play.chips -= BET;
   round = {
     dealer: [], hands: [{ cards: [], bet: BET }], active: 0,
-    phase: 'dealing', holeShown: false, insurance: 0,
+    phase: 'dealing', holeShown: false,
   };
   setMsg('');
   renderPlay();
@@ -270,41 +267,10 @@ async function dealRound() {
   }
   busy = false;
 
-  if (round.dealer[0].rank === 'A') {
-    round.phase = 'insurance';
-    setMsg(isBlackjack(round.hands[0]) ? 'Dealer shows an Ace. Even money?' : 'Dealer shows an Ace. Insurance?');
-    renderPlay();
-    return;
-  }
-  await afterInsurance();
+  await checkDealerBlackjack();
 }
 
-async function answerInsurance(take) {
-  if (busy || round.phase !== 'insurance') return;
-  const firstTry = !round.insMissed;
-  if (firstTry) play.decisions++;
-  if (take) {
-    const why = { rule: '<strong>Insurance:</strong> never take it (or even money).'
-      + '<div class="why">It’s a side bet that the dealer has blackjack. It loses money over time, even when you have blackjack.</div>', row: '' };
-    if (coachOn) {
-      round.insMissed = true;
-      savePlay();
-      showCoach('bad', 'Not quite. Say no to insurance.', why);
-      return;   // counted as a miss; wait for "No"
-    }
-    pendingMistakes.push('Took insurance (never take it).');
-    round.insurance = BET / 2;
-    play.chips -= round.insurance;
-  } else {
-    if (firstTry) play.correct++;
-    hideCoach();
-  }
-  savePlay();
-  round.phase = 'dealing';
-  await afterInsurance();
-}
-
-async function afterInsurance() {
+async function checkDealerBlackjack() {
   busy = true;
   setMsg('');
   const up = round.dealer[0];
@@ -321,9 +287,6 @@ async function afterInsurance() {
     setMsg('No blackjack. Your move.');
   }
   busy = false;
-  if (round.insurance) {
-    setMsg('No blackjack. Your insurance bet loses.');
-  }
   if (isBlackjack(round.hands[0])) return finishRound('Blackjack!');
   round.phase = 'player';
   renderPlay();
@@ -447,9 +410,7 @@ function finishRound(msg) {
   if (!round.holeShown) { round.holeShown = true; round.dealer[1].flip = true; }
   const dealerBJ = round.dealer.length === 2 && handTotal(round.dealer).total === 21;
   const d = handTotal(round.dealer).total;
-  let net = -round.insurance;
-  if (round.insurance && dealerBJ) net += round.insurance * 3;   // 2:1 plus the stake back
-  if (round.insurance && dealerBJ) play.chips += round.insurance * 3;
+  let net = 0;
 
   round.hands.forEach(h => {
     const p = handTotal(h.cards).total;
@@ -481,8 +442,6 @@ function finishRound(msg) {
 document.getElementById('deal-btn').addEventListener('click', dealRound);
 document.querySelectorAll('#play-actions button').forEach(b =>
   b.addEventListener('click', () => playerAct(b.dataset.act)));
-document.querySelectorAll('#insurance-actions button').forEach(b =>
-  b.addEventListener('click', () => answerInsurance(b.dataset.ins === 'yes')));
 
 const coachToggle = document.getElementById('coach-toggle');
 coachToggle.checked = coachOn;

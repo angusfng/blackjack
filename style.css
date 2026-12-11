@@ -619,7 +619,6 @@ th.ten-col span {
   .deal-in, .flip-in { animation: none; }
 }
 
-.choices.two { grid-template-columns: 1fr 1fr; }
 #play-view .choices { margin: 0 0 0.75rem; }
 #play-view .next-btn { margin-bottom: 0.75rem; }
 
