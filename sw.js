@@ -1,7 +1,7 @@
 // Network-first: always fresh when online, falls back to the cached copy offline.
-const CACHE = 'bj-v6';
+const CACHE = 'bj-v7';
 const ASSETS = [
-  './', 'index.html', 'style.css', 'strategy.js', 'app.js', 'manifest.webmanifest',
+  './', 'index.html', 'style.css', 'strategy.js', 'app.js', 'play.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
@@ -20,7 +20,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })   // revalidate so updates show up right away
       .then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));

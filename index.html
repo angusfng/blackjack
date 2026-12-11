@@ -170,6 +170,12 @@
 
     <!-- ================= PRACTICE ================= -->
     <section id="practice" class="tab-panel">
+      <div class="view-switch">
+        <button class="view-btn" data-view="drill">Drills</button>
+        <button class="view-btn" data-view="play">Play hands</button>
+      </div>
+
+      <div id="drill-view">
       <div class="drill-picker" role="radiogroup" aria-label="Which hands to practice">
         <button class="chip" data-mode="hard">Hard</button>
         <button class="chip" data-mode="soft">Soft</button>
@@ -221,6 +227,54 @@
           <ul id="misses-list" class="plain-rules"></ul>
         </div>
         <button id="reset-btn" class="link-btn">Reset progress</button>
+      </div>
+      </div>
+
+      <div id="play-view" hidden>
+        <div class="felt">
+          <div class="felt-top">
+            <span>Chips <strong id="play-chips"></strong></span>
+            <span><span id="play-shoe"></span> cards in shoe</span>
+          </div>
+          <div class="dealer-area">
+            <div class="area-label">Dealer <span id="dealer-total" class="area-total"></span></div>
+            <div id="dealer-cards" class="cards table-cards"></div>
+          </div>
+          <div id="table-msg" class="table-msg" aria-live="polite"></div>
+          <div class="area-label">You</div>
+          <div id="player-hands" class="player-hands"></div>
+        </div>
+
+        <div id="play-actions" class="choices" hidden>
+          <button class="choice-btn" data-act="H">Hit</button>
+          <button class="choice-btn" data-act="S">Stand</button>
+          <button class="choice-btn" data-act="D">Double</button>
+          <button class="choice-btn" data-act="P">Split</button>
+        </div>
+        <div id="insurance-actions" class="choices two" hidden>
+          <button class="choice-btn" data-ins="no">No</button>
+          <button class="choice-btn" data-ins="yes">Yes</button>
+        </div>
+        <button id="deal-btn" class="next-btn">Deal</button>
+
+        <div id="coach" class="feedback" aria-live="polite">
+          <div id="coach-title" class="feedback-title"></div>
+          <div id="coach-rule" class="feedback-rule"></div>
+          <div id="coach-row" class="mini-row"></div>
+        </div>
+
+        <div class="practice-options">
+          <label class="toggle"><input type="checkbox" id="coach-toggle">
+            Coach: stop me when I make a mistake</label>
+        </div>
+
+        <div class="play-stats">
+          <span>Correct plays: <strong id="play-acc"></strong></span>
+          <button id="play-reset" class="link-btn">Reset chips</button>
+        </div>
+        <p class="blurb">
+          Practice chips only, not real money. 6 decks, same rules as the chart. Bets are 10 chips a hand.
+        </p>
       </div>
     </section>
 
@@ -289,6 +343,7 @@
 
   <script src="strategy.js"></script>
   <script src="app.js"></script>
+  <script src="play.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

@@ -336,7 +336,7 @@ function renderHand() {
   p.appendChild(makeCardEl(current.r2, randomFrom(SUITS)));
   document.getElementById('player-total').textContent = handLabel(current.handType, current.value);
 
-  document.querySelectorAll('.choice-btn').forEach(b => {
+  document.querySelectorAll('#drill-view .choice-btn').forEach(b => {
     b.classList.remove('correct', 'wrong');
     // Splitting is only possible with a pair
     b.disabled = b.dataset.choice === 'P' && current.handType !== 'pair';
@@ -393,7 +393,7 @@ function answer(chosen) {
   }
   storeSet('bj-stats-v2', stats);
 
-  document.querySelectorAll('.choice-btn').forEach(b => {
+  document.querySelectorAll('#drill-view .choice-btn').forEach(b => {
     b.disabled = true;
     if (b.dataset.choice === correct) b.classList.add('correct');
     else if (b.dataset.choice === chosen) b.classList.add('wrong');
@@ -417,7 +417,7 @@ function answer(chosen) {
   renderProgress();
 }
 
-document.querySelectorAll('.choice-btn').forEach(b => b.addEventListener('click', () => answer(b.dataset.choice)));
+document.querySelectorAll('#drill-view .choice-btn').forEach(b => b.addEventListener('click', () => answer(b.dataset.choice)));
 document.getElementById('next-btn').addEventListener('click', nextHand);
 
 function renderQuizTop() {
