@@ -86,11 +86,16 @@ let busy = false;
 let coachOn = storeGet('bj-coach', true);
 let pendingMistakes = [];   // when the coach is off, shown after the hand
 
-function canDouble(h) { return h.cards.length === 2 && !h.splitAces; }
-function canSplit(h) {
+// What the table rules allow, ignoring chips
+function rulesAllowDouble(h) { return h.cards.length === 2 && !h.splitAces; }
+function rulesAllowSplit(h) {
   return h.cards.length === 2 && !h.splitAces && round.hands.length < 4
     && pairKey(h.cards[0].rank) === pairKey(h.cards[1].rank);
 }
+// Doubling or splitting puts out another bet the size of this hand's bet
+const enoughChips = h => play.chips >= h.bet;
+function canDouble(h) { return rulesAllowDouble(h) && enoughChips(h); }
+function canSplit(h) { return rulesAllowSplit(h) && enoughChips(h); }
 
 // What basic strategy says for this hand right now
 function bestPlay(h) {
@@ -100,26 +105,39 @@ function bestPlay(h) {
     const chart = PAIRS[pk][DEALER_COLS.indexOf(dealer)];
     return { code: chart === 'Ds' ? 'D' : chart, chart, type: 'pair', value: pk, dealer };
   }
+  // Would the chart split this pair if you had the chips?
+  let noChipsSplit = false;
+  if (rulesAllowSplit(h)) {
+    const pk = pairKey(h.cards[0].rank);
+    noChipsSplit = PAIRS[pk][DEALER_COLS.indexOf(dealer)] === 'P';
+  }
   const { total, soft } = handTotal(h.cards);
-  if (soft && total <= 12) return { code: 'H', chart: 'H', type: 'soft', value: total, dealer };
+  if (soft && total <= 12) return { code: 'H', chart: 'H', type: 'soft', value: total, dealer, noChipsSplit };
   const type = soft ? 'soft' : 'hard';
   const chart = getChartAction(type, total, dealer);
   let code = chart;
   if (chart === 'D') code = canDouble(h) ? 'D' : 'H';
   if (chart === 'Ds') code = canDouble(h) ? 'D' : 'S';
-  return { code, chart, type, value: total, dealer };
+  const noChipsDouble = (chart === 'D' || chart === 'Ds') && rulesAllowDouble(h) && !enoughChips(h);
+  return { code, chart, type, value: total, dealer, noChipsSplit, noChipsDouble };
 }
 
 function explain(bp, h) {
-  if (bp.type === 'soft' && bp.value <= 12) return { rule: '<strong>Soft 12:</strong> always hit.', row: '' };
+  const playWord = bp.code === 'H' ? 'hit' : 'stand';
+  const handName = `${bp.type === 'soft' ? 'soft' : 'hard'} ${bp.value}`;
+  const splitNote = bp.noChipsSplit
+    ? `<div class="why">The chart says split, but you don’t have enough chips for a second bet, so play it as ${handName}.</div>` : '';
+  if (bp.type === 'soft' && bp.value <= 12) return { rule: '<strong>Soft 12:</strong> always hit.' + splitNote, row: '' };
   const rowKey = rowKeyFor(bp.type, bp.value);
   const rule = ruleFor(bp.type, rowKey);
-  let extra = '';
-  if ((bp.chart === 'D' || bp.chart === 'Ds') && !canDouble(h)) {
-    extra = `<div class="why">The chart says double, but you can only double on your first two cards, so ${bp.code === 'H' ? 'hit' : 'stand'}.</div>`;
-  } else {
+  let extra = splitNote;
+  if (bp.noChipsDouble) {
+    extra += `<div class="why">The chart says double, but you don’t have enough chips to double, so ${playWord}.</div>`;
+  } else if ((bp.chart === 'D' || bp.chart === 'Ds') && !canDouble(h)) {
+    extra += `<div class="why">The chart says double, but you can only double on your first two cards, so ${playWord}.</div>`;
+  } else if (!bp.noChipsSplit) {
     const why = whyFor(bp.type, bp.value, bp.dealer, bp.code);
-    if (why) extra = `<div class="why">${why}</div>`;
+    if (why) extra += `<div class="why">${why}</div>`;
   }
   return {
     rule: `<strong>${rule.label}:</strong> ${rule.text}.${extra}`,
@@ -225,7 +243,7 @@ function hideCoach() { document.getElementById('coach').className = 'feedback'; 
 
 // ----- Round flow -----
 async function dealRound() {
-  if (busy) return;
+  if (busy || (round && round.phase !== 'done')) return;   // only between hands
   busy = true;
   hideCoach();
   pendingMistakes = [];
@@ -375,7 +393,13 @@ function checkAutoAdvance() {
   if (round.active >= round.hands.length) {
     dealerTurn();
   } else {
-    if (round.hands.length > 1) setMsg(`Playing hand ${round.active + 1} of ${round.hands.length}.`);
+    const h = round.hands[round.active];
+    const parts = [];
+    if (round.hands.length > 1) parts.push(`Playing hand ${round.active + 1} of ${round.hands.length}.`);
+    if (rulesAllowDouble(h) && !enoughChips(h)) {
+      parts.push(rulesAllowSplit(h) ? 'Not enough chips to split or double.' : 'Not enough chips to double.');
+    }
+    if (parts.length) setMsg(parts.join(' '));
     renderPlay();
   }
 }
