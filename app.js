@@ -299,8 +299,12 @@ function pickMiss() {
 }
 
 let current = null;
+let rapidTimer = null;
+const RAPID_MS = 450;   // how long the green answer shows before the next hand
+let rapid = storeGet('bj-rapid', false);
 
 function nextHand() {
+  clearTimeout(rapidTimer);
   const skipEasy = document.getElementById('tricky-toggle').checked;
   let hand, dealerCard;
   let miss = skipEasy && Math.random() < 0.25 ? pickMiss() : null;
@@ -402,6 +406,15 @@ function answer(chosen) {
   const rowKey = rowKeyFor(handType, value);
   const rule = ruleFor(handType, rowKey);
   const why = whyFor(handType, value, dealerCard, correct);
+  renderQuizTop();
+  renderProgress();
+
+  // Rapid fire: when you're right, just flash green and move on
+  if (ok && rapid) {
+    rapidTimer = setTimeout(nextHand, RAPID_MS);
+    return;
+  }
+
   const fb = document.getElementById('feedback');
   fb.classList.add('show', ok ? 'good' : 'bad');
   document.getElementById('feedback-title').textContent =
@@ -413,9 +426,14 @@ function answer(chosen) {
   const next = document.getElementById('next-btn');
   next.hidden = false;
   next.focus({ preventScroll: true });
-  renderQuizTop();
-  renderProgress();
 }
+
+const rapidToggle = document.getElementById('rapid-toggle');
+rapidToggle.checked = rapid;
+rapidToggle.addEventListener('change', () => {
+  rapid = rapidToggle.checked;
+  storeSet('bj-rapid', rapid);
+});
 
 document.querySelectorAll('#drill-view .choice-btn').forEach(b => b.addEventListener('click', () => answer(b.dataset.choice)));
 document.getElementById('next-btn').addEventListener('click', nextHand);

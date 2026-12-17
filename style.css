@@ -433,7 +433,15 @@ td.picked { outline: 3px solid #fff; outline-offset: -3px; }
 
 .choice-btn:disabled:not(.correct):not(.wrong) { opacity: 0.4; }
 
-.practice-options { text-align: center; margin: 0.9rem 0; }
+.practice-options {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.9rem auto;
+}
 
 .progress-panel h2 { margin-top: 1rem; }
 .progress-grid {
